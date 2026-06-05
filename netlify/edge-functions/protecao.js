@@ -5,7 +5,7 @@ export default async (request, context) => {
   // 1. Verifica se o navegador já possui o "carimbo" de acesso liberado
   const temCarimboAcesso = cookies.includes("devocional_autorizado=true");
 
-  // 2. Verifica se a URL traz a chave secreta (ex: ?acesso=cakto ou ?acesso=kiwify)
+  // 2. Verifica se a URL traz a chave secreta
   const chaveAcesso = url.searchParams.get("acesso");
   const chaveValida = chaveAcesso === "cakto" || chaveAcesso === "kiwify";
 
@@ -19,19 +19,17 @@ export default async (request, context) => {
     // Remove a chave da URL para "limpar" a barra de endereço do aluno
     url.searchParams.delete("acesso");
     
-    // Cria um redirecionamento para o link limpo
-    const response = Response.redirect(url.toString(), 302);
-    
-    // Entrega o carimbo invisível (Cookie) que expira quando o navegador fechar
-    response.headers.append(
-      "Set-Cookie", 
-      "devocional_autorizado=true; Path=/; SameSite=Lax; HttpOnly"
-    );
-    
-    return response;
+    // Criamos a resposta 302 (redirecionamento) manualmente para não travar os cabeçalhos
+    return new Response(null, {
+      status: 302,
+      headers: {
+        "Location": url.toString(),
+        "Set-Cookie": "devocional_autorizado=true; Path=/; SameSite=Lax; HttpOnly"
+      }
+    });
   }
 
-  // Se não tem carimbo nem chave válida, bloqueia impiedosamente!
+  // Se não tem carimbo nem chave válida, bloqueia!
   return new Response(
     "Acesso Negado: Este produto só pode ser acessado de dentro da Área de Membros oficial.", 
     {
